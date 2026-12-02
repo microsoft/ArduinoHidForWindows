@@ -94,11 +94,11 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                     {
                         case HidReportType::Feature:
                         {
-                            ProcessReceivedGetFeatureReport(reportId);
+                            return ProcessReceivedGetFeatureReport(reportId);
                         }
                     }
 
-                    return true;
+                    return false;
                 }
                 case HidReportRequestKind::GetProtocol:
                 {
@@ -185,10 +185,11 @@ void Microsoft_HidDevice::SendInputReport(const void* reportWithId, size_t repor
     USBDevice.send(pluggedEndpoint, reportWithId, reportLength);
 }
 
-void Microsoft_HidDevice::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
+bool Microsoft_HidDevice::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
 {
-    // By default, drop the report.
+    // By default, no report is supported.
     // Subclass expected to override if supported by device.
+    return false;
 }
 
 void Microsoft_HidDevice::ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept

@@ -66,21 +66,23 @@ bool Microsoft_HidLampArray::getCurrentState(LampArrayColor* currentState) noexc
     return m_isAutonomousMode;
 }
 
-void Microsoft_HidLampArray::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
+bool Microsoft_HidLampArray::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
 {
     switch (reportId)
     {
         case LAMP_ARRAY_ATTRIBUTES_REPORT_ID:
         {
             SendLampArrayAttributesReport();
-            break;
+            return true;
         }
         case LAMP_ATTRIBUTES_RESPONSE_REPORT_ID:
         {
             SendLampAttributesReport();
-            break;
+            return true;
         }
     }
+
+    return false;
 }
 
 void Microsoft_HidLampArray::ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept

@@ -91,7 +91,7 @@ public:
     bool getCurrentState(LampArrayColor* currentState) noexcept;
 
 private:
-    void ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept;
+    bool ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept;
 
     void ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept;
 

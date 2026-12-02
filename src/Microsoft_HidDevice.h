@@ -25,8 +25,9 @@ protected:
     void SendInputReport(const void* reportWithId, size_t reportLength);
 
     // Invoked when GetFeature report is received.
-    // Default behaviour is to drop the report.
-    virtual void ProcessReceivedGetFeatureReport(uint8_t reportId);
+    // Return false if the report is not supported; the request is then stalled.
+    // Default behaviour is to not support any report.
+    virtual bool ProcessReceivedGetFeatureReport(uint8_t reportId);
 
     // Invoked when SetFeature report is received.
     // Default behaviour is to drop the report.
