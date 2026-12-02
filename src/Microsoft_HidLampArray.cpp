@@ -230,7 +230,7 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
             report.LampIdEnd >= 0 && report.LampIdEnd < m_lampCount && 
             report.LampIdStart <= report.LampIdEnd)
         {
-            for (uint8_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
+            for (uint32_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
             {
                 m_cachedStateWriteTo[i] = report.UpdateColor;
             }
