@@ -29,14 +29,15 @@ enum class HidReportType : uint8_t
     Feature = 3,
 };
 
+// HID 1.11 section 6.2.1 HID Descriptor
 struct HidInterfaceDescriptor
 {
     uint8_t Length;
     uint8_t DescriptorType;
-    uint8_t Address;
     uint8_t VersionLowByte;
     uint8_t VersionHighByte;
     uint8_t Country;
+    uint8_t NumDescriptors;
     uint8_t HidDescriptorType;
     uint8_t HidDescriptorLengthLow;
     uint8_t HidDescriptorLengthHigh;
