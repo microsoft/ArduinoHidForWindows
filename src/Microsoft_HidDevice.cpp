@@ -141,7 +141,8 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                     uint16_t reportLength = setup.wLength;
                     uint8_t reportId = setup.wValueL;
 
-                    USBDevice.recvControl(report, reportLength);
+                    int received = USBDevice.recvControl(report, reportLength);
+                    reportLength = received > 0 ? (uint16_t)received : 0;
 
                     HidReportType reportType = (HidReportType)setup.wValueH;
                     switch (reportType)
