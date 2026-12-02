@@ -191,7 +191,8 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* 
     }
     memcpy(&report, data, sizeof(LampMultiUpdateReport));
 
-    if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID)
+    // LampCount comes from the Host; the report only has LAMP_MULTI_UPDATE_LAMP_COUNT slots.
+    if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID && report.LampCount <= LAMP_MULTI_UPDATE_LAMP_COUNT)
     {
         for (uint8_t i = 0; i < report.LampCount; i++)
         {
