@@ -27,15 +27,15 @@ protected:
     // Invoked when GetFeature report is received.
     // Return false if the report is not supported; the request is then stalled.
     // Default behaviour is to not support any report.
-    virtual bool ProcessReceivedGetFeatureReport(uint8_t reportId);
+    virtual bool ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept;
 
     // Invoked when SetFeature report is received.
     // Default behaviour is to drop the report.
-    virtual void ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length);
+    virtual void ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept;
 
     // Invoked when an Output report is received.
     // Default behaviour is to drop the report.
-    virtual void ProcessReceivedOutputReport(uint8_t reportId, uint8_t* data, uint16_t length);
+    virtual void ProcessReceivedOutputReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept;
 
     //
     // PluggableUSBModule interface
