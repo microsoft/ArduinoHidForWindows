@@ -130,9 +130,16 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                 }
                 case HidReportRequestKind::SetReport:
                 {
+                    // USBDevice.recvControl() receives a single packet, so no report can be longer.
+                    // A fixed buffer, as setup() runs in the USB interrupt, where malloc is not safe.
+                    static uint8_t report[USB_ENDPOINT_MAX_PACKET_SIZE];
+                    if (setup.wLength > sizeof(report))
+                    {
+                        return false;
+                    }
+
                     uint16_t reportLength = setup.wLength;
                     uint8_t reportId = setup.wValueL;
-                    uint8_t* report = (uint8_t*)malloc(reportLength);
 
                     USBDevice.recvControl(report, reportLength);
 
@@ -155,8 +162,6 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                     // IN-buffer must be set to zero-length, so 0 bytes are sent back for DATA1 packet.
                     // See Pg771 of the Atmel SAMD data sheet (Management of IN Transactions)
                     USBDevice.sendZlp(0);
-
-                    free(report);
 
                     return true;
                 }
