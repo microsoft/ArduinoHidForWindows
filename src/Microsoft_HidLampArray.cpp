@@ -60,7 +60,10 @@ bool Microsoft_HidLampArray::getCurrentState(LampArrayColor* currentState) noexc
     }
     else
     {
+        // The USB interrupt copies a completed batch into m_cachedStateReadFrom.
+        noInterrupts();
         memcpy(currentState, m_cachedStateReadFrom, m_stateSize);
+        interrupts();
     }
 
     return m_isAutonomousMode;
@@ -206,7 +209,7 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* 
         // Don't want the consumer to update before the Host has completed the batch of updates.
         if (report.LampUpdateFlags & LAMP_UPDATE_FLAG_UPDATE_COMPLETE)
         {
-            m_cachedStateReadFrom = m_cachedStateWriteTo;
+            memcpy(m_cachedStateReadFrom, m_cachedStateWriteTo, m_stateSize);
         }
     }
 }
@@ -235,7 +238,7 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
             // Don't want the consumer to update before the Host has completed the batch of updates.
             if (report.LampUpdateFlags & LAMP_UPDATE_FLAG_UPDATE_COMPLETE)
             {
-                m_cachedStateReadFrom = m_cachedStateWriteTo;
+                memcpy(m_cachedStateReadFrom, m_cachedStateWriteTo, m_stateSize);
             }
         }
     }
