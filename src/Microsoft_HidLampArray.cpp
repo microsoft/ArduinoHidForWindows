@@ -8,8 +8,8 @@
 
 #define LAMP_UPDATE_FLAG_UPDATE_COMPLETE 1
 
-#define MILLISECONDS_TO_MICROSECONDS(x) (x * 1000)
-#define MILLIMETERS_TO_MICROMETERS(x) (x * 1000)
+#define MILLISECONDS_TO_MICROSECONDS(x) ((x) * 1000)
+#define MILLIMETERS_TO_MICROMETERS(x) ((x) * 1000)
 
 Microsoft_HidLampArray::Microsoft_HidLampArray(
     uint16_t lampCount, 
