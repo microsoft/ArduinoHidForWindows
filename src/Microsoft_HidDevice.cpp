@@ -142,10 +142,12 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                         case HidReportType::Feature:
                         {
                             ProcessReceivedSetFeatureReport(reportId, report, reportLength);
+                            break;
                         }
                         case HidReportType::Output:
                         {
                             ProcessReceivedOutputReport(reportId, report, reportLength);
+                            break;
                         }
                     }
 
