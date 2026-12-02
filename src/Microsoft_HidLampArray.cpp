@@ -41,6 +41,8 @@ Microsoft_HidLampArray::Microsoft_HidLampArray(
     m_cachedStateReadFrom = (LampArrayColor*)malloc(m_stateSize);
     memset(m_cachedStateReadFrom, 0, m_stateSize);
 
+    m_lastLampIdRequested = 0;
+
     // On device start, always in AutonomousMode.
     m_isAutonomousMode = true;
 }
