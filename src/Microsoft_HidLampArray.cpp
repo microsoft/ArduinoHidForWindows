@@ -162,6 +162,10 @@ void Microsoft_HidLampArray::SendLampAttributesReport() noexcept
 void Microsoft_HidLampArray::UpdateRequestLampFromLampAttributesRequestReport(uint8_t* data, uint16_t length) noexcept
 {
     LampAttributesRequestReport report = {0};
+    if (length < sizeof(LampAttributesRequestReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampAttributesRequestReport));
 
     if (report.ReportId == LAMP_ATTRIBUTES_REQUEST_REPORT_ID)
@@ -181,6 +185,10 @@ void Microsoft_HidLampArray::UpdateRequestLampFromLampAttributesRequestReport(ui
 void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* data, uint16_t length) noexcept
 {
     LampMultiUpdateReport report = {0};
+    if (length < sizeof(LampMultiUpdateReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampMultiUpdateReport));
 
     if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID)
@@ -205,6 +213,10 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* 
 void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* data, uint16_t length) noexcept
 {
     LampRangeUpdateReport report = {0};
+    if (length < sizeof(LampRangeUpdateReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampRangeUpdateReport));
 
     if (report.ReportId == LAMP_RANGE_UPDATE_REPORT_ID)
@@ -231,6 +243,10 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
 void Microsoft_HidLampArray::ProcessControlReport(uint8_t* data, uint16_t length) noexcept
 {
     LampArrayControlReport report = {0};
+    if (length < sizeof(LampArrayControlReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampArrayControlReport));
 
     if (report.ReportId == LAMP_ARRAY_CONTROL_REPORT_ID)

@@ -59,6 +59,10 @@ void Microsoft_HidWirelessRadioControl::ProcessReceivedOutputReport(uint8_t repo
 void Microsoft_HidWirelessRadioControl::UpdateLedStateFromReport(uint8_t* data, uint16_t length) noexcept
 {
     WirelessRadioLedReport report = {};
+    if (length < sizeof(WirelessRadioLedReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(WirelessRadioLedReport));
 
     if (report.ReportId == WIRELESS_RADIO_LED_REPORT_ID)
