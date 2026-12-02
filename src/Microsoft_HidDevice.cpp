@@ -102,7 +102,8 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                 }
                 case HidReportRequestKind::GetProtocol:
                 {
-                    return true;
+                    // Only boot devices must support it (HID 1.11 section 7.2.5), so stall it.
+                    return false;
                 }
                 case HidReportRequestKind::GetIdle:
                 {
