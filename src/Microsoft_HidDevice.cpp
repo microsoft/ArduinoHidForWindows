@@ -125,7 +125,7 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                 }
                 case HidReportRequestKind::SetIdle:
                 {
-                    m_idle = setup.wValueL;
+                    m_idle = setup.wValueH; // The duration; the low byte is the report ID (HID 1.11 7.2.4)
 
                     return true;
                 }
