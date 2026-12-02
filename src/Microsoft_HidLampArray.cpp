@@ -199,13 +199,26 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* 
     // LampCount comes from the Host; the report only has LAMP_MULTI_UPDATE_LAMP_COUNT slots.
     if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID && report.LampCount <= LAMP_MULTI_UPDATE_LAMP_COUNT)
     {
+        // Any error makes the entire report invalid (HUT 26.11.1), so check every slot before applying any.
         for (uint8_t i = 0; i < report.LampCount; i++)
         {
-            // Ignore update if not within bounds.
-            if (report.LampIds[i] < m_lampCount)
+            if (report.LampIds[i] >= m_lampCount || !IsColorValidForLamp(report.UpdateColors[i], report.LampIds[i]))
             {
-                m_cachedStateWriteTo[report.LampIds[i]] = report.UpdateColors[i];
+                return;
             }
+
+            for (uint8_t j = 0; j < i; j++)
+            {
+                if (report.LampIds[j] == report.LampIds[i])
+                {
+                    return;
+                }
+            }
+        }
+
+        for (uint8_t i = 0; i < report.LampCount; i++)
+        {
+            m_cachedStateWriteTo[report.LampIds[i]] = report.UpdateColors[i];
         }
 
         // Don't want the consumer to update before the Host has completed the batch of updates.
@@ -232,6 +245,15 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
             report.LampIdEnd >= 0 && report.LampIdEnd < m_lampCount && 
             report.LampIdStart <= report.LampIdEnd)
         {
+            // A color above the level count of any Lamp in the range makes the report invalid (HUT 26.11.2).
+            for (uint32_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
+            {
+                if (!IsColorValidForLamp(report.UpdateColor, i))
+                {
+                    return;
+                }
+            }
+
             for (uint32_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
             {
                 m_cachedStateWriteTo[i] = report.UpdateColor;
@@ -259,4 +281,13 @@ void Microsoft_HidLampArray::ProcessControlReport(uint8_t* data, uint16_t length
     {
         m_isAutonomousMode = !!report.AutonomousMode;
     }
+}
+
+bool Microsoft_HidLampArray::IsColorValidForLamp(const LampArrayColor& color, uint16_t lampId) noexcept
+{
+    const LampAttributes& lamp = m_lampAttributes[lampId];
+    return color.RedChannel <= lamp.RedLevelCount &&
+           color.GreenChannel <= lamp.GreenLevelCount &&
+           color.BlueChannel <= lamp.BlueLevelCount &&
+           color.IntensityChannel <= lamp.IntensityLevelCount;
 }

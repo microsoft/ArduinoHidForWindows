@@ -107,6 +107,8 @@ private:
 
     void ProcessControlReport(uint8_t* data, uint16_t length) noexcept;
 
+    bool IsColorValidForLamp(const LampArrayColor& color, uint16_t lampId) noexcept;
+
 private:
     uint16_t m_lampCount;
 
