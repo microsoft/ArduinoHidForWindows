@@ -8,8 +8,8 @@
 
 #define LAMP_UPDATE_FLAG_UPDATE_COMPLETE 1
 
-#define MILLISECONDS_TO_MICROSECONDS(x) (x * 1000)
-#define MILLIMETERS_TO_MICROMETERS(x) (x * 1000)
+#define MILLISECONDS_TO_MICROSECONDS(x) ((x) * 1000)
+#define MILLIMETERS_TO_MICROMETERS(x) ((x) * 1000)
 
 Microsoft_HidLampArray::Microsoft_HidLampArray(
     uint16_t lampCount, 
@@ -41,6 +41,8 @@ Microsoft_HidLampArray::Microsoft_HidLampArray(
     m_cachedStateReadFrom = (LampArrayColor*)malloc(m_stateSize);
     memset(m_cachedStateReadFrom, 0, m_stateSize);
 
+    m_lastLampIdRequested = 0;
+
     // On device start, always in AutonomousMode.
     m_isAutonomousMode = true;
 }
@@ -60,27 +62,32 @@ bool Microsoft_HidLampArray::getCurrentState(LampArrayColor* currentState) noexc
     }
     else
     {
+        // The USB interrupt copies a completed batch into m_cachedStateReadFrom.
+        noInterrupts();
         memcpy(currentState, m_cachedStateReadFrom, m_stateSize);
+        interrupts();
     }
 
     return m_isAutonomousMode;
 }
 
-void Microsoft_HidLampArray::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
+bool Microsoft_HidLampArray::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
 {
     switch (reportId)
     {
         case LAMP_ARRAY_ATTRIBUTES_REPORT_ID:
         {
             SendLampArrayAttributesReport();
-            break;
+            return true;
         }
         case LAMP_ATTRIBUTES_RESPONSE_REPORT_ID:
         {
             SendLampAttributesReport();
-            break;
+            return true;
         }
     }
+
+    return false;
 }
 
 void Microsoft_HidLampArray::ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept
@@ -160,6 +167,10 @@ void Microsoft_HidLampArray::SendLampAttributesReport() noexcept
 void Microsoft_HidLampArray::UpdateRequestLampFromLampAttributesRequestReport(uint8_t* data, uint16_t length) noexcept
 {
     LampAttributesRequestReport report = {0};
+    if (length < sizeof(LampAttributesRequestReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampAttributesRequestReport));
 
     if (report.ReportId == LAMP_ATTRIBUTES_REQUEST_REPORT_ID)
@@ -179,23 +190,41 @@ void Microsoft_HidLampArray::UpdateRequestLampFromLampAttributesRequestReport(ui
 void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* data, uint16_t length) noexcept
 {
     LampMultiUpdateReport report = {0};
+    if (length < sizeof(LampMultiUpdateReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampMultiUpdateReport));
 
-    if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID)
+    // LampCount comes from the Host; the report only has LAMP_MULTI_UPDATE_LAMP_COUNT slots.
+    if (report.ReportId == LAMP_MULTI_UPDATE_REPORT_ID && report.LampCount <= LAMP_MULTI_UPDATE_LAMP_COUNT)
     {
+        // Any error makes the entire report invalid (HUT 26.11.1), so check every slot before applying any.
         for (uint8_t i = 0; i < report.LampCount; i++)
         {
-            // Ignore update if not within bounds.
-            if (report.LampIds[i] < m_lampCount)
+            if (report.LampIds[i] >= m_lampCount || !IsColorValidForLamp(report.UpdateColors[i], report.LampIds[i]))
             {
-                m_cachedStateWriteTo[report.LampIds[i]] = report.UpdateColors[i];
+                return;
             }
+
+            for (uint8_t j = 0; j < i; j++)
+            {
+                if (report.LampIds[j] == report.LampIds[i])
+                {
+                    return;
+                }
+            }
+        }
+
+        for (uint8_t i = 0; i < report.LampCount; i++)
+        {
+            m_cachedStateWriteTo[report.LampIds[i]] = report.UpdateColors[i];
         }
 
         // Don't want the consumer to update before the Host has completed the batch of updates.
         if (report.LampUpdateFlags & LAMP_UPDATE_FLAG_UPDATE_COMPLETE)
         {
-            m_cachedStateReadFrom = m_cachedStateWriteTo;
+            memcpy(m_cachedStateReadFrom, m_cachedStateWriteTo, m_stateSize);
         }
     }
 }
@@ -203,6 +232,10 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromMultiUpdateReport(uint8_t* 
 void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* data, uint16_t length) noexcept
 {
     LampRangeUpdateReport report = {0};
+    if (length < sizeof(LampRangeUpdateReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampRangeUpdateReport));
 
     if (report.ReportId == LAMP_RANGE_UPDATE_REPORT_ID)
@@ -212,7 +245,16 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
             report.LampIdEnd >= 0 && report.LampIdEnd < m_lampCount && 
             report.LampIdStart <= report.LampIdEnd)
         {
-            for (uint8_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
+            // A color above the level count of any Lamp in the range makes the report invalid (HUT 26.11.2).
+            for (uint32_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
+            {
+                if (!IsColorValidForLamp(report.UpdateColor, i))
+                {
+                    return;
+                }
+            }
+
+            for (uint32_t i = report.LampIdStart; i <= report.LampIdEnd; i++)
             {
                 m_cachedStateWriteTo[i] = report.UpdateColor;
             }
@@ -220,7 +262,7 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
             // Don't want the consumer to update before the Host has completed the batch of updates.
             if (report.LampUpdateFlags & LAMP_UPDATE_FLAG_UPDATE_COMPLETE)
             {
-                m_cachedStateReadFrom = m_cachedStateWriteTo;
+                memcpy(m_cachedStateReadFrom, m_cachedStateWriteTo, m_stateSize);
             }
         }
     }
@@ -229,10 +271,23 @@ void Microsoft_HidLampArray::UpdateLampStateCacheFromRangeUpdateReport(uint8_t* 
 void Microsoft_HidLampArray::ProcessControlReport(uint8_t* data, uint16_t length) noexcept
 {
     LampArrayControlReport report = {0};
+    if (length < sizeof(LampArrayControlReport))
+    {
+        return;
+    }
     memcpy(&report, data, sizeof(LampArrayControlReport));
 
     if (report.ReportId == LAMP_ARRAY_CONTROL_REPORT_ID)
     {
         m_isAutonomousMode = !!report.AutonomousMode;
     }
+}
+
+bool Microsoft_HidLampArray::IsColorValidForLamp(const LampArrayColor& color, uint16_t lampId) noexcept
+{
+    const LampAttributes& lamp = m_lampAttributes[lampId];
+    return color.RedChannel <= lamp.RedLevelCount &&
+           color.GreenChannel <= lamp.GreenLevelCount &&
+           color.BlueChannel <= lamp.BlueLevelCount &&
+           color.IntensityChannel <= lamp.IntensityLevelCount;
 }

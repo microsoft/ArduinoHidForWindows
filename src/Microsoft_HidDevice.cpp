@@ -94,15 +94,16 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                     {
                         case HidReportType::Feature:
                         {
-                            ProcessReceivedGetFeatureReport(reportId);
+                            return ProcessReceivedGetFeatureReport(reportId);
                         }
                     }
 
-                    return true;
+                    return false;
                 }
                 case HidReportRequestKind::GetProtocol:
                 {
-                    return true;
+                    // Only boot devices must support it (HID 1.11 section 7.2.5), so stall it.
+                    return false;
                 }
                 case HidReportRequestKind::GetIdle:
                 {
@@ -124,17 +125,25 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                 }
                 case HidReportRequestKind::SetIdle:
                 {
-                    m_idle = setup.wValueL;
+                    m_idle = setup.wValueH; // The duration; the low byte is the report ID (HID 1.11 7.2.4)
 
                     return true;
                 }
                 case HidReportRequestKind::SetReport:
                 {
+                    // USBDevice.recvControl() receives a single packet, so no report can be longer.
+                    // A fixed buffer, as setup() runs in the USB interrupt, where malloc is not safe.
+                    static uint8_t report[USB_ENDPOINT_MAX_PACKET_SIZE];
+                    if (setup.wLength > sizeof(report))
+                    {
+                        return false;
+                    }
+
                     uint16_t reportLength = setup.wLength;
                     uint8_t reportId = setup.wValueL;
-                    uint8_t* report = (uint8_t*)malloc(reportLength);
 
-                    USBDevice.recvControl(report, reportLength);
+                    int received = USBDevice.recvControl(report, reportLength);
+                    reportLength = received > 0 ? (uint16_t)received : 0;
 
                     HidReportType reportType = (HidReportType)setup.wValueH;
                     switch (reportType)
@@ -142,10 +151,12 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                         case HidReportType::Feature:
                         {
                             ProcessReceivedSetFeatureReport(reportId, report, reportLength);
+                            break;
                         }
                         case HidReportType::Output:
                         {
                             ProcessReceivedOutputReport(reportId, report, reportLength);
+                            break;
                         }
                     }
 
@@ -153,8 +164,6 @@ bool Microsoft_HidDevice::setup(USBSetup& setup)
                     // IN-buffer must be set to zero-length, so 0 bytes are sent back for DATA1 packet.
                     // See Pg771 of the Atmel SAMD data sheet (Management of IN Transactions)
                     USBDevice.sendZlp(0);
-
-                    free(report);
 
                     return true;
                 }
@@ -177,10 +186,11 @@ void Microsoft_HidDevice::SendInputReport(const void* reportWithId, size_t repor
     USBDevice.send(pluggedEndpoint, reportWithId, reportLength);
 }
 
-void Microsoft_HidDevice::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
+bool Microsoft_HidDevice::ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept
 {
-    // By default, drop the report.
+    // By default, no report is supported.
     // Subclass expected to override if supported by device.
+    return false;
 }
 
 void Microsoft_HidDevice::ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept

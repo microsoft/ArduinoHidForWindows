@@ -239,6 +239,10 @@ void Microsoft_HidTelephonyHeadset::ProcessReceivedOutputReport(uint8_t reportId
         case TELEPHONY_HEADSET_HOLD_LED_REPORT_ID:
         {
             TelephonyHeadsetHoldLedReport report = {};
+            if (length < sizeof(TelephonyHeadsetHoldLedReport))
+            {
+                return;
+            }
             memcpy(&report, data, sizeof(TelephonyHeadsetHoldLedReport));
 
             if (report.ReportId == TELEPHONY_HEADSET_HOLD_LED_REPORT_ID)
@@ -251,6 +255,10 @@ void Microsoft_HidTelephonyHeadset::ProcessReceivedOutputReport(uint8_t reportId
         case TELEPHONY_HEADSET_OFF_HOOK_LED_REPORT_ID:
         {
             TelephonyHeadsetOffHookLedReport report = {};
+            if (length < sizeof(TelephonyHeadsetOffHookLedReport))
+            {
+                return;
+            }
             memcpy(&report, data, sizeof(TelephonyHeadsetOffHookLedReport));
 
             if (report.ReportId == TELEPHONY_HEADSET_OFF_HOOK_LED_REPORT_ID)
@@ -263,6 +271,10 @@ void Microsoft_HidTelephonyHeadset::ProcessReceivedOutputReport(uint8_t reportId
         case TELEPHONY_HEADSET_RING_LED_REPORT_ID:
         {
             TelephonyHeadsetRingLedReport report = {};
+            if (length < sizeof(TelephonyHeadsetRingLedReport))
+            {
+                return;
+            }
             memcpy(&report, data, sizeof(TelephonyHeadsetRingLedReport));
 
             if (report.ReportId == TELEPHONY_HEADSET_RING_LED_REPORT_ID)
@@ -275,6 +287,10 @@ void Microsoft_HidTelephonyHeadset::ProcessReceivedOutputReport(uint8_t reportId
         case TELEPHONY_HEADSET_LINE_LED_REPORT_ID:
         {
             TelephonyHeadsetLineLedReport report = {};
+            if (length < sizeof(TelephonyHeadsetLineLedReport))
+            {
+                return;
+            }
             memcpy(&report, data, sizeof(TelephonyHeadsetLineLedReport));
 
             if (report.ReportId == TELEPHONY_HEADSET_LINE_LED_REPORT_ID)

@@ -91,7 +91,7 @@ public:
     bool getCurrentState(LampArrayColor* currentState) noexcept;
 
 private:
-    void ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept;
+    bool ProcessReceivedGetFeatureReport(uint8_t reportId) noexcept;
 
     void ProcessReceivedSetFeatureReport(uint8_t reportId, uint8_t* data, uint16_t length) noexcept;
 
@@ -106,6 +106,8 @@ private:
     void UpdateLampStateCacheFromRangeUpdateReport(uint8_t* data, uint16_t length) noexcept;
 
     void ProcessControlReport(uint8_t* data, uint16_t length) noexcept;
+
+    bool IsColorValidForLamp(const LampArrayColor& color, uint16_t lampId) noexcept;
 
 private:
     uint16_t m_lampCount;
